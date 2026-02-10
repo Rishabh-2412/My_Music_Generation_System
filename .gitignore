@@ -1,4 +1,4 @@
-# Python
+# ---------- Python / environment ----------
 __pycache__/
 *.pyc
 *.pyo
@@ -6,8 +6,20 @@ __pycache__/
 venv/
 env/
 .venv/
+**/site-packages/
 
-# ML / AI / Model files (usually very large)
+# ---------- IDE / cache ----------
+.vscode/
+.ipynb_checkpoints/
+*.log
+*.tmp
+
+# ---------- Build artifacts ----------
+build/
+dist/
+*.egg-info/
+
+# ---------- ML models (too large) ----------
 *.h5
 *.pt
 *.pth
@@ -16,36 +28,8 @@ env/
 *.ckpt
 *.onnx
 
-# Datasets
-data/
-dataset/
-datasets/
-*.csv
-*.zip
-*.tar
-*.gz
+# ---------- KEEP your music files (IMPORTANT) ----------
+!music_api/media/music/
 
-# Audio files (for your music project)
-*.wav
-*.mp3
-*.flac
-*.ogg
-
-# Build and cache folders
-build/
-dist/
-*.egg-info/
-.ipynb_checkpoints/
-
-# Logs and temp files
-*.log
-*.tmp
-
-.venv/
-venv/
-env/
-__pycache__/
-*.dll
-*.lib
-**/site-packages/
-music_api/**/*.wav
+# (optional: ignore other audio elsewhere)
+**/*.wav
