@@ -1,0 +1,2973 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Music Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            padding-top: 80px;
+            position: relative;
+            transition: margin-left 0.3s ease;
+            margin-left: 70px;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background:
+                radial-gradient(circle at 20% 50%, rgba(255, 107, 107, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(72, 219, 251, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(253, 203, 110, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 90% 30%, rgba(132, 250, 176, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 60% 70%, rgba(255, 159, 243, 0.3) 0%, transparent 50%);
+            filter: blur(80px);
+            animation: glitter 20s ease-in-out infinite;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        @keyframes glitter {
+
+            0%,
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+                opacity: 0.8;
+            }
+
+            25% {
+                transform: translate(5%, 5%) rotate(90deg);
+                opacity: 1;
+            }
+
+            50% {
+                transform: translate(-5%, 10%) rotate(180deg);
+                opacity: 0.9;
+            }
+
+            75% {
+                transform: translate(10%, -5%) rotate(270deg);
+                opacity: 1;
+            }
+        }
+
+        body.auth-active {
+            margin-left: 0;
+            padding-top: 20px;
+        }
+
+        body.auth-active .sidebar {
+            display: none;
+        }
+
+        body.auth-active .generator-title {
+            display: none;
+        }
+
+        body.sidebar-open {
+            margin-left: 280px;
+        }
+
+        .menu-btn {
+            position: absolute;
+            top: 20px;
+            left: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            z-index: 1001;
+            transition: all 0.3s ease;
+            padding: 12px;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .menu-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .menu-btn.show {
+            display: flex;
+        }
+
+        .sidebar.open .menu-btn {
+            left: 220px;
+        }
+
+        .menu-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .menu-line {
+            width: 25px;
+            height: 3px;
+            background: white;
+            border-radius: 2px;
+            transition: all 0.3s;
+        }
+
+        .menu-btn.open .menu-line:nth-child(1) {
+            transform: rotate(45deg) translate(7px, 7px);
+        }
+
+        .menu-btn.open .menu-line:nth-child(2) {
+            opacity: 0;
+        }
+
+        .menu-btn.open .menu-line:nth-child(3) {
+            transform: rotate(-45deg) translate(7px, -7px);
+        }
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 70px;
+            height: 100vh;
+            background: white;
+            box-shadow: 5px 0 20px rgba(0, 0, 0, 0.3);
+            transition: width 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .sidebar.open {
+            width: 280px;
+        }
+
+        .main-content {
+            transition: margin-left 0.3s ease;
+        }
+
+        .main-content.shifted {
+            margin-left: 420px;
+        }
+
+        .sidebar-header {
+            padding: 80px 20px 20px 20px;
+            background: white;
+            color: #667eea;
+            white-space: nowrap;
+            position: relative;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            color: #667eea;
+        }
+
+        .sidebar.open .sidebar-header h2 {
+            opacity: 1;
+        }
+
+        .sidebar-header p {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar.open .sidebar-header p {
+            opacity: 1;
+        }
+
+        .sidebar-content {
+            display: none;
+        }
+
+        .sidebar-footer {
+            padding: 20px;
+            border-top: 2px solid #e0e0e0;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar.open .sidebar-footer {
+            opacity: 1;
+        }
+
+
+
+        .sidebar-menu {
+            padding: 0;
+            margin: 0;
+            list-style: none;
+            width: 100%;
+        }
+
+        .sidebar-menu-item {
+            padding: 18px 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 1.1em;
+            color: #333;
+            white-space: nowrap;
+            justify-content: flex-start;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .sidebar:not(.open) .sidebar-menu-item {
+            justify-content: center;
+            padding: 18px 0;
+            border-left: none;
+        }
+
+        .sidebar-menu-item:hover {
+            background: #f5f5f5;
+            border-left-color: #667eea;
+        }
+
+        .sidebar-menu-item.active {
+            background: #f0f0ff;
+            border-left-color: #667eea;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .sidebar-menu-icon {
+            font-size: 1.4em;
+            min-width: 40px;
+            text-align: center;
+            display: inline-block;
+        }
+
+        .sidebar:not(.open) .sidebar-menu-icon {
+            min-width: auto;
+            width: auto;
+            margin: 0 auto;
+        }
+
+        .sidebar:not(.open) .sidebar-menu-item span:not(.sidebar-menu-icon) {
+            display: none;
+        }
+
+        .sidebar-menu-item span:not(.sidebar-menu-icon) {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar.open .sidebar-menu-item span:not(.sidebar-menu-icon) {
+            opacity: 1;
+        }
+
+        .sidebar-panel {
+            display: none;
+            padding: 20px;
+        }
+
+        .sidebar-panel.active {
+            display: block;
+        }
+
+        .sidebar-history-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .sidebar-history-item h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+
+        .sidebar-history-item p {
+            font-size: 0.85em;
+            color: #666;
+            margin: 5px 0;
+        }
+
+        .sidebar-history-item audio {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .profile-info {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            color: white;
+            margin: 0 auto 20px;
+        }
+
+        .profile-name {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .profile-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .stat-card {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .settings-item {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .settings-item-info h3 {
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 1.1em;
+        }
+
+        .settings-item-info p {
+            color: #999;
+            font-size: 0.85em;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.4s;
+            border-radius: 26px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.4s;
+            border-radius: 50%;
+        }
+
+        .toggle-switch input:checked+.toggle-slider {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .toggle-switch input:checked+.toggle-slider:before {
+            transform: translateX(24px);
+        }
+
+        .duration-slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 5px;
+            background: #e0e0e0;
+            outline: none;
+            margin-top: 15px;
+        }
+
+        .duration-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+        }
+
+        .duration-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            border: none;
+        }
+
+        .theme-switch {
+            display: flex;
+            background: #f0f0f0;
+            border-radius: 8px;
+            padding: 4px;
+            gap: 4px;
+        }
+
+        .theme-option {
+            flex: 1;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: #666;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .theme-option:hover {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .theme-option.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .settings-section-title {
+            padding: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .sidebar-logout-btn {
+            width: 100%;
+            padding: 14px;
+            background: white;
+            color: #333;
+            border: 2px solid rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar-logout-btn:hover {
+            background: #f5f5f5;
+            border-color: rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .overlay {
+            display: none;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .auth-section {
+            display: none;
+            width: 100%;
+            min-height: 100vh;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 40px;
+            padding-bottom: 100px;
+        }
+
+        .auth-section.active {
+            display: flex;
+        }
+
+        .auth-cta-banner {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 50px 40px;
+            max-width: 800px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-top: 30px;
+        }
+
+        .auth-cta-banner h2 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        .auth-cta-banner p {
+            color: #666;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .auth-cta-button {
+            display: inline-block;
+            padding: 18px 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-size: 1.2em;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            cursor: pointer;
+            border: none;
+        }
+
+        .auth-cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.5);
+        }
+
+        .auth-footer {
+            width: 100%;
+            text-align: center;
+            color: white;
+            padding: 30px 20px;
+            margin-top: auto;
+        }
+
+        .auth-footer-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .auth-footer-links {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .auth-footer-links a {
+            color: white;
+            text-decoration: none;
+            font-size: 0.95em;
+            transition: opacity 0.3s;
+            opacity: 0.9;
+        }
+
+        .auth-footer-links a:hover {
+            opacity: 1;
+            text-decoration: underline;
+        }
+
+        .auth-footer-social {
+            display: flex;
+            gap: 20px;
+            font-size: 1.8em;
+        }
+
+        .auth-footer-social a {
+            transition: transform 0.3s;
+            display: inline-block;
+        }
+
+        .auth-footer-social a:hover {
+            transform: scale(1.2);
+        }
+
+        .auth-footer-text {
+            font-size: 0.9em;
+            opacity: 0.85;
+        }
+
+        .generator-section {
+            display: none;
+            max-width: 1400px;
+            margin: 20px auto;
+            padding: 0 20px;
+            gap: 30px;
+        }
+
+        .generator-section.active {
+            display: block;
+        }
+
+        .main-content-view {
+            display: none;
+        }
+
+        .main-content-view.active {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 120px;
+        }
+
+        #profileView.active,
+        #historyView.active,
+        #settingsView.active {
+            display: block;
+            margin-top: 30px;
+        }
+
+
+
+        @media (max-width: 1200px) {
+            .generator-section.active {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .generator-title {
+            position: fixed;
+            top: 0;
+            left: 70px;
+            right: 0;
+            z-index: 500;
+            transition: left 0.3s ease;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            padding: 20px 30px;
+            border-bottom: 3px solid rgba(255, 255, 255, 0.3);
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        body.sidebar-open .generator-title {
+            left: 280px;
+        }
+
+        .generator-title h1 {
+            font-size: 1.5em;
+            margin: 0;
+            padding: 0;
+            color: white;
+            font-weight: 700;
+            text-align: left;
+        }
+
+        .generator-title p {
+            display: none;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .notification-icon {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.2em;
+        }
+
+        .notification-icon:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 0.7em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            animation: pulse-badge 2s infinite;
+        }
+
+        @keyframes pulse-badge {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        .user-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .user-badge:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+        }
+
+        .user-name {
+            color: white;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .stats-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: white;
+            font-size: 0.9em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stats-badge span {
+            font-size: 1.1em;
+        }
+
+        /* Dropdown Boxes */
+        .dropdown-container {
+            position: relative;
+        }
+
+        .dropdown-box {
+            position: absolute;
+            top: 55px;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            min-width: 300px;
+            max-width: 350px;
+            display: none;
+            z-index: 1000;
+            animation: dropdownSlide 0.3s ease;
+        }
+
+        .dropdown-box.show {
+            display: block;
+        }
+
+        @keyframes dropdownSlide {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .dropdown-header {
+            padding: 15px 20px;
+            border-bottom: 2px solid #f0f0f0;
+            font-weight: 600;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .dropdown-content {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .notification-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .notification-item:hover {
+            background: #f9f9f9;
+        }
+
+        .notification-item:last-child {
+            border-bottom: none;
+        }
+
+        .notification-icon-small {
+            font-size: 1.5em;
+            margin-right: 10px;
+        }
+
+        .notification-text {
+            font-size: 0.9em;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .notification-time {
+            font-size: 0.75em;
+            color: #999;
+        }
+
+        .profile-dropdown-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+            color: #333;
+            text-decoration: none;
+        }
+
+        .profile-dropdown-item:hover {
+            background: #f9f9f9;
+        }
+
+        .profile-dropdown-item i {
+            font-size: 1.2em;
+        }
+
+        .dropdown-divider {
+            height: 1px;
+            background: #e0e0e0;
+            margin: 5px 0;
+        }
+
+        .generator-left {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            min-height: 550px;
+        }
+
+        .generator-left h2 {
+            font-size: 2em;
+            margin-bottom: 30px;
+        }
+
+        .generator-right {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 550px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading-animation {
+            text-align: center;
+            display: none;
+        }
+
+        .loading-animation.show {
+            display: block;
+        }
+
+        .music-wave {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 30px;
+        }
+
+        .wave-bar {
+            width: 8px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            animation: wave 1s ease-in-out infinite;
+        }
+
+        .wave-bar:nth-child(1) {
+            animation-delay: 0s;
+        }
+
+        .wave-bar:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .wave-bar:nth-child(3) {
+            animation-delay: 0.2s;
+        }
+
+        .wave-bar:nth-child(4) {
+            animation-delay: 0.3s;
+        }
+
+        .wave-bar:nth-child(5) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes wave {
+
+            0%,
+            100% {
+                height: 40px;
+            }
+
+            50% {
+                height: 80px;
+            }
+        }
+
+        .loading-text {
+            color: #667eea;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .result {
+            width: 100%;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            text-align: center;
+        }
+
+        .info-item {
+            margin: 15px 0;
+            padding: 12px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            color: #555;
+        }
+
+        .info-item strong {
+            color: #667eea;
+        }
+
+        audio {
+            width: 100%;
+            margin-top: 20px;
+            height: 50px;
+            border-radius: 10px;
+        }
+
+        audio::-webkit-media-controls-panel {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+            animation: float-music 3s ease-in-out infinite;
+            display: inline-block;
+        }
+
+        @keyframes float-music {
+
+            0%,
+            100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+
+            25% {
+                transform: translateY(-15px) rotate(-5deg);
+            }
+
+            50% {
+                transform: translateY(-20px) rotate(0deg);
+            }
+
+            75% {
+                transform: translateY(-15px) rotate(5deg);
+            }
+        }
+
+        .empty-state-text {
+            font-size: 1.2em;
+        }
+
+        .error {
+            color: #e74c3c;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .success {
+            color: #27ae60;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .toggle-auth {
+            text-align: center;
+            margin-top: 15px;
+            color: #667eea;
+            cursor: pointer;
+        }
+
+        .logout-btn {
+            background: #e74c3c;
+            margin-top: 10px;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            margin-top: 10px;
+        }
+
+        .history-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        #mainHistoryList {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .history-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .history-item h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .history-item audio {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .history-empty {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: #f0f0f0;
+            color: #666;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        /* Animated Mood Stickers */
+        .mood-sticker {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Happy Sticker - Bouncing Sun */
+        .sticker-happy {
+            animation: bounce-rotate 2s ease-in-out infinite;
+        }
+
+        .sticker-happy::before {
+            content: '☀️';
+            font-size: 3em;
+            filter: drop-shadow(0 0 10px rgba(247, 183, 49, 0.6));
+        }
+
+        @keyframes bounce-rotate {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+            }
+
+            25% {
+                transform: translateY(-10px) rotate(90deg);
+            }
+
+            50% {
+                transform: translateY(0) rotate(180deg);
+            }
+
+            75% {
+                transform: translateY(-10px) rotate(270deg);
+            }
+        }
+
+        /* Energetic Sticker - Lightning Bolt */
+        .sticker-energetic {
+            animation: shake-glow 0.8s ease-in-out infinite;
+        }
+
+        .sticker-energetic::before {
+            content: '⚡';
+            font-size: 3.5em;
+            filter: drop-shadow(0 0 15px rgba(255, 107, 107, 0.8));
+        }
+
+        @keyframes shake-glow {
+
+            0%,
+            100% {
+                transform: translateX(0) scale(1);
+                filter: brightness(1);
+            }
+
+            25% {
+                transform: translateX(-5px) scale(1.1);
+                filter: brightness(1.3);
+            }
+
+            50% {
+                transform: translateX(5px) scale(1.15);
+                filter: brightness(1.5);
+            }
+
+            75% {
+                transform: translateX(-3px) scale(1.1);
+                filter: brightness(1.3);
+            }
+        }
+
+        /* Calm Sticker - Floating Wave */
+        .sticker-calm {
+            animation: wave-float 3s ease-in-out infinite;
+        }
+
+        .sticker-calm::before {
+            content: '🌊';
+            font-size: 3em;
+            filter: drop-shadow(0 0 10px rgba(72, 219, 251, 0.6));
+        }
+
+        @keyframes wave-float {
+
+            0%,
+            100% {
+                transform: translateY(0) translateX(0) rotate(0deg);
+            }
+
+            33% {
+                transform: translateY(-8px) translateX(5px) rotate(5deg);
+            }
+
+            66% {
+                transform: translateY(8px) translateX(-5px) rotate(-5deg);
+            }
+        }
+
+        /* Relaxing Sticker - Meditation */
+        .sticker-relaxing {
+            animation: breathe 4s ease-in-out infinite;
+        }
+
+        .sticker-relaxing::before {
+            content: '🧘';
+            font-size: 3em;
+            filter: drop-shadow(0 0 10px rgba(132, 250, 176, 0.6));
+        }
+
+        @keyframes breathe {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.15);
+                opacity: 0.8;
+            }
+        }
+
+        /* Sad Sticker - Falling Tear */
+        .sticker-sad {
+            animation: tear-fall 3s ease-in-out infinite;
+        }
+
+        .sticker-sad::before {
+            content: '😢';
+            font-size: 3em;
+            filter: drop-shadow(0 0 10px rgba(162, 155, 254, 0.6));
+        }
+
+        @keyframes tear-fall {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+
+            50% {
+                transform: translateY(10px) rotate(-10deg);
+                opacity: 0.7;
+            }
+        }
+
+        /* Uplifting Sticker - Rising Star */
+        .sticker-uplifting {
+            animation: rise-sparkle 2.5s ease-in-out infinite;
+        }
+
+        .sticker-uplifting::before {
+            content: '✨';
+            font-size: 3.5em;
+            filter: drop-shadow(0 0 15px rgba(132, 250, 176, 0.8));
+        }
+
+        @keyframes rise-sparkle {
+
+            0%,
+            100% {
+                transform: translateY(0) scale(1) rotate(0deg);
+                opacity: 0.8;
+            }
+
+            50% {
+                transform: translateY(-15px) scale(1.2) rotate(180deg);
+                opacity: 1;
+            }
+        }
+
+        /* Dark Sticker - Pulsing Moon */
+        .sticker-dark {
+            animation: pulse-dark 2s ease-in-out infinite;
+        }
+
+        .sticker-dark::before {
+            content: '🌑';
+            font-size: 3em;
+            filter: drop-shadow(0 0 20px rgba(118, 75, 162, 0.8));
+        }
+
+        @keyframes pulse-dark {
+
+            0%,
+            100% {
+                transform: scale(1);
+                filter: brightness(1);
+            }
+
+            50% {
+                transform: scale(1.2);
+                filter: brightness(1.5);
+            }
+        }
+
+        /* Intense Sticker - Blazing Fire */
+        .sticker-intense {
+            animation: blaze 1s ease-in-out infinite;
+        }
+
+        .sticker-intense::before {
+            content: '🔥';
+            font-size: 3.5em;
+            filter: drop-shadow(0 0 15px rgba(255, 107, 107, 0.8));
+        }
+
+        @keyframes blaze {
+
+            0%,
+            100% {
+                transform: scale(1) translateY(0);
+            }
+
+            25% {
+                transform: scale(1.1) translateY(-5px);
+            }
+
+            50% {
+                transform: scale(1.15) translateY(-8px);
+            }
+
+            75% {
+                transform: scale(1.1) translateY(-5px);
+            }
+        }
+
+        /* Default Sticker - Musical Note */
+        .sticker-default {
+            animation: spin-note 3s linear infinite;
+        }
+
+        .sticker-default::before {
+            content: '🎵';
+            font-size: 3em;
+            filter: drop-shadow(0 0 10px rgba(102, 126, 234, 0.6));
+        }
+
+        @keyframes spin-note {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Pie Chart Styles */
+        .pie-chart-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+
+        .pie-chart {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            position: relative;
+            background: conic-gradient(from 0deg,
+                    #27ae60 0deg,
+                    #27ae60 var(--positive-deg),
+                    #e74c3c var(--positive-deg),
+                    #e74c3c calc(var(--positive-deg) + var(--negative-deg)),
+                    #95a5a6 calc(var(--positive-deg) + var(--negative-deg)),
+                    #95a5a6 360deg);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        @keyframes pie-spin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .pie-chart::before {
+            content: '';
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: white;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .pie-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1em;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .legend-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .legend-value {
+            color: #666;
+            margin-left: auto;
+            font-weight: bold;
+        }
+
+        /* Random Prompt Button */
+        .prompt-container {
+            position: relative;
+        }
+
+        .dice-button {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            transition: all 0.3s;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+            z-index: 10;
+        }
+
+        .dice-button:hover {
+            transform: scale(1.1) rotate(15deg);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.5);
+        }
+
+        .dice-button:active {
+            transform: scale(0.95) rotate(-15deg);
+        }
+
+        @keyframes dice-roll {
+
+            0%,
+            100% {
+                transform: rotate(0deg);
+            }
+
+            25% {
+                transform: rotate(90deg);
+            }
+
+            50% {
+                transform: rotate(180deg);
+            }
+
+            75% {
+                transform: rotate(270deg);
+            }
+        }
+
+        .dice-button.rolling {
+            animation: dice-roll 0.5s ease-in-out;
+        }
+    </style>
+</head>
+
+<body class="auth-active">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <!-- Menu Button -->
+        <button class="menu-btn" id="menuBtn" onclick="toggleSidebar()">
+            <span class="menu-line"></span>
+            <span class="menu-line"></span>
+            <span class="menu-line"></span>
+        </button>
+
+        <div class="sidebar-header">
+            <h2>Menu</h2>
+        </div>
+
+        <!-- Sidebar Menu -->
+        <ul class="sidebar-menu">
+            <li class="sidebar-menu-item active" onclick="showSidebarPanel('dashboard')">
+                <span class="sidebar-menu-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="#667eea" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+                    </svg>
+                </span>
+                <span>Dashboard</span>
+            </li>
+            <li class="sidebar-menu-item" onclick="showSidebarPanel('profile')">
+                <span class="sidebar-menu-icon">👤</span>
+                <span>Profile</span>
+            </li>
+            <li class="sidebar-menu-item" onclick="showSidebarPanel('history')">
+                <span class="sidebar-menu-icon">🎵</span>
+                <span>History</span>
+            </li>
+            <li class="sidebar-menu-item" onclick="showSidebarPanel('settings')">
+                <span class="sidebar-menu-icon">⚙️</span>
+                <span>Settings</span>
+            </li>
+        </ul>
+
+        <!-- Sidebar Content Panels -->
+        <div class="sidebar-content">
+            <!-- Dashboard Panel -->
+            <div class="sidebar-panel active" id="dashboardPanel">
+                <div style="text-align: center; padding: 40px 20px;">
+                    <div style="font-size: 4em; margin-bottom: 20px;">🎼</div>
+                    <h3 style="color: #667eea; margin-bottom: 15px;">Welcome to Dashboard</h3>
+                    <p style="color: #666; margin-bottom: 30px;">Use the form on the right to create amazing music with
+                        AI</p>
+                    <div style="background: #f9f9f9; padding: 20px; border-radius: 10px; text-align: left;">
+                        <h4 style="color: #667eea; margin-bottom: 10px;">Quick Tips:</h4>
+                        <ul style="color: #666; line-height: 1.8;">
+                            <li>Be specific with your music description</li>
+                            <li>Choose duration between 5-30 seconds</li>
+                            <li>Check your history for past creations</li>
+                            <li>Customize settings for better experience</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Panel -->
+            <div class="sidebar-panel" id="profilePanel">
+                <div class="profile-info">
+                    <div class="profile-avatar">👤</div>
+                    <div class="profile-name" id="profileUsername">User</div>
+                    <p style="color: #999; font-size: 0.9em; margin-bottom: 20px;">Member since <span
+                            id="memberSince">2024</span></p>
+
+                    <div class="profile-stats">
+                        <div class="stat-card">
+                            <div class="stat-number" id="totalTracks">0</div>
+                            <div class="stat-label">Total Tracks</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="totalDuration">0</div>
+                            <div class="stat-label">Minutes</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 30px; text-align: left;">
+                        <h4 style="color: #667eea; margin-bottom: 15px; font-size: 1.1em;">📊 Analytics</h4>
+
+                        <div style="background: #f9f9f9; padding: 15px; border-radius: 10px; margin-bottom: 12px;">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <span style="color: #666; font-size: 0.9em;">Most Used Mood</span>
+                                <span style="color: #667eea; font-weight: 600;" id="topMood">-</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="color: #666; font-size: 0.9em;">Avg. Track Length</span>
+                                <span style="color: #667eea; font-weight: 600;" id="avgDuration">0s</span>
+                            </div>
+                        </div>
+
+                        <div style="background: #f9f9f9; padding: 15px; border-radius: 10px; margin-bottom: 12px;">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <span style="color: #666; font-size: 0.9em;">This Week</span>
+                                <span style="color: #667eea; font-weight: 600;" id="weeklyTracks">0</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="color: #666; font-size: 0.9em;">This Month</span>
+                                <span style="color: #667eea; font-weight: 600;" id="monthlyTracks">0</span>
+                            </div>
+                        </div>
+
+                        <div style="background: #f9f9f9; padding: 15px; border-radius: 10px;">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <span style="color: #666; font-size: 0.9em;">Positive Tracks</span>
+                                <span style="color: #27ae60; font-weight: 600;" id="positiveTracks">0</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="color: #666; font-size: 0.9em;">Last Generated</span>
+                                <span style="color: #667eea; font-weight: 600; font-size: 0.85em;"
+                                    id="lastGenerated">Never</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Panel -->
+            <div class="sidebar-panel" id="historyPanel">
+                <div id="sidebarHistory">
+                    <p style="text-align: center; color: #999;">Loading history...</p>
+                </div>
+            </div>
+
+            <!-- Settings Panel -->
+            <div class="sidebar-panel" id="settingsPanel">
+                <div class="settings-section-title">Preferences</div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <h3>🔔 Notifications</h3>
+                        <p>Get notified when music is generated</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="notificationsToggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <h3>🔊 Auto-play</h3>
+                        <p>Automatically play generated music</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="autoplayToggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <h3>💾 Auto-save</h3>
+                        <p>Save all generated tracks automatically</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="autosaveToggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="settings-section-title">Audio Quality</div>
+
+                <div class="settings-item" style="display: block;">
+                    <div class="settings-item-info">
+                        <h3>🎵 Default Duration</h3>
+                        <p>Set default music length: <span id="durationValue">10</span> seconds</p>
+                    </div>
+                    <input type="range" class="duration-slider" id="durationSlider" min="5" max="30" value="10"
+                        step="1">
+                </div>
+
+                <div class="settings-item" style="display: block;">
+                    <div class="settings-item-info">
+                        <h3>� Dark Mode</h3>
+                        <p>Switch between light and dark theme</p>
+                    </div>
+                    <div class="theme-switch">
+                        <button class="theme-option active" data-theme="light" onclick="switchTheme('light')">
+                            ☀️ Light
+                        </button>
+                        <button class="theme-option" data-theme="dark" onclick="switchTheme('dark')">
+                            🌙 Dark
+                        </button>
+                    </div>
+                </div>
+
+                <div class="settings-section-title">Privacy & Security</div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <h3>🔒 Private Mode</h3>
+                        <p>Hide your tracks from history</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="privateModeToggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="settings-item">
+                    <div class="settings-item-info">
+                        <h3>📊 Analytics</h3>
+                        <p>Help improve the service</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="analyticsToggle" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <button class="sidebar-logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <!-- Auth Section -->
+    <div class="auth-section active" id="authSection">
+        <div class="container">
+            <h1>🎵 AI Music Generator</h1>
+            <p class="subtitle">Create music from your imagination</p>
+
+            <div id="loginForm">
+                <h2 style="margin-bottom: 20px;">Login</h2>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="loginUsername" placeholder="Enter username">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" placeholder="Enter password">
+                </div>
+                <button onclick="login()">Login</button>
+                <p class="toggle-auth" onclick="toggleAuth()">Don't have an account? Register</p>
+            </div>
+
+            <div id="registerForm" style="display: none;">
+                <h2 style="margin-bottom: 20px;">Register</h2>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="regUsername" placeholder="Choose username">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="regEmail" placeholder="Enter email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="regPassword" placeholder="Choose password">
+                </div>
+                <button onclick="register()">Register</button>
+                <p class="toggle-auth" onclick="toggleAuth()">Already have an account? Login</p>
+            </div>
+            <div id="authMessage"></div>
+        </div>
+    </div>
+
+    <!-- Generator Section -->
+    <div class="generator-section" id="generatorSection">
+        <div class="generator-title">
+            <h1>🎵 AI Music Generator</h1>
+            <div class="header-right">
+                <div class="stats-badge">
+                    <span>🎵</span>
+                    <span id="headerTrackCount">0</span> Tracks
+                </div>
+
+                <!-- Notification Dropdown -->
+                <div class="dropdown-container">
+                    <div class="notification-icon" title="Notifications"
+                        onclick="toggleDropdown('notificationDropdown')">
+                        🔔
+                        <div class="notification-badge">3</div>
+                    </div>
+                    <div class="dropdown-box" id="notificationDropdown">
+                        <div class="dropdown-header">🔔 Notifications</div>
+                        <div class="dropdown-content">
+                            <div class="notification-item">
+                                <span class="notification-icon-small">🎵</span>
+                                <div>
+                                    <div class="notification-text">Your music "Happy Vibes" was generated successfully!
+                                    </div>
+                                    <div class="notification-time">2 minutes ago</div>
+                                </div>
+                            </div>
+                            <div class="notification-item">
+                                <span class="notification-icon-small">✨</span>
+                                <div>
+                                    <div class="notification-text">New feature: Random prompt generator is now available
+                                    </div>
+                                    <div class="notification-time">1 hour ago</div>
+                                </div>
+                            </div>
+                            <div class="notification-item">
+                                <span class="notification-icon-small">🎉</span>
+                                <div>
+                                    <div class="notification-text">You've created 10 tracks! Keep going!</div>
+                                    <div class="notification-time">3 hours ago</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Profile Dropdown -->
+                <div class="dropdown-container">
+                    <div class="user-badge" onclick="toggleDropdown('profileDropdown')">
+                        <div class="user-avatar">👤</div>
+                        <span class="user-name" id="headerUsername">User</span>
+                    </div>
+                    <div class="dropdown-box" id="profileDropdown" style="min-width: 250px;">
+                        <div class="dropdown-content" style="padding: 20px; text-align: center;">
+                            <div
+                                style="width: 80px; height: 80px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.5em; margin: 0 auto 15px; box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);">
+                                👤
+                            </div>
+                            <div style="font-size: 1.2em; font-weight: 600; color: #333; margin-bottom: 5px;"
+                                id="profileDropdownUsername">User</div>
+                            <div style="font-size: 0.85em; color: #999; margin-bottom: 20px;">Member since <span
+                                    id="profileDropdownYear">2024</span></div>
+                            <div style="display: flex; gap: 10px; justify-content: center; margin-bottom: 20px;">
+                                <div style="background: #f9f9f9; padding: 10px 15px; border-radius: 10px; flex: 1;">
+                                    <div style="font-size: 1.5em; font-weight: bold; color: #667eea;"
+                                        id="profileDropdownTracks">0</div>
+                                    <div style="font-size: 0.75em; color: #666;">Tracks</div>
+                                </div>
+                                <div style="background: #f9f9f9; padding: 10px 15px; border-radius: 10px; flex: 1;">
+                                    <div style="font-size: 1.5em; font-weight: bold; color: #764ba2;"
+                                        id="profileDropdownMinutes">0</div>
+                                    <div style="font-size: 0.75em; color: #666;">Minutes</div>
+                                </div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <div class="profile-dropdown-item" onclick="logout()"
+                                style="justify-content: center; margin-top: 10px;">
+                                <span>🚪</span>
+                                <span>Logout</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard View -->
+        <div class="main-content-view active" id="dashboardView">
+            <!-- Left Side - Form -->
+            <div class="generator-left">
+                <h2 style="color: #667eea;">🎵 Create Your Music</h2>
+                <div class="form-group">
+                    <label>Describe the music you want</label>
+                    <div class="prompt-container">
+                        <textarea id="prompt" rows="5"
+                            placeholder="e.g., A happy upbeat electronic dance track with energetic beats"></textarea>
+                        <button class="dice-button" onclick="generateRandomPrompt()" title="Generate random prompt"
+                            type="button">🎲</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Duration (seconds)</label>
+                    <input type="number" id="duration" value="10" min="5" max="30">
+                </div>
+                <button onclick="generateMusic()" id="generateBtn">🎼 Generate Music</button>
+            </div>
+
+            <!-- Right Side - Results -->
+            <div class="generator-right" id="generatorRight">
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-state-icon">🎵</div>
+                    <div class="empty-state-text">Your generated music will appear here</div>
+                </div>
+
+                <div class="loading-animation" id="loadingAnimation">
+                    <div class="music-wave">
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                        <div class="wave-bar"></div>
+                    </div>
+                    <div class="loading-text">Creating your music... This may take a minute ⏳</div>
+                </div>
+
+                <div id="result" class="result"></div>
+            </div>
+        </div>
+
+        <!-- Profile View -->
+        <div class="main-content-view" id="profileView">
+            <h2 style="color: white; margin-bottom: 30px; font-size: 2.5em;">Profile</h2>
+            <div
+                style="background: white; border-radius: 20px; padding: 40px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+                <div class="profile-info">
+                    <div class="profile-avatar">👤</div>
+                    <div class="profile-name" id="mainProfileUsername">User</div>
+                    <p style="color: #999; font-size: 0.9em; margin-bottom: 20px;">Member since <span
+                            id="mainMemberSince">2024</span></p>
+
+                    <div class="profile-stats">
+                        <div class="stat-card">
+                            <div class="stat-number" id="mainTotalTracks">0</div>
+                            <div class="stat-label">Total Tracks</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="mainTotalDuration">0</div>
+                            <div class="stat-label">Minutes</div>
+                        </div>
+                    </div>
+
+                    <!-- Analytics Section -->
+                    <div style="margin-top: 40px;">
+                        <h3
+                            style="color: #667eea; margin-bottom: 25px; font-size: 1.8em; display: flex; align-items: center; gap: 10px;">
+                            📊 Analytics Overview
+                        </h3>
+
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                            <!-- Mood Analytics -->
+                            <div
+                                style="background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%); padding: 25px; border-radius: 15px; border-left: 4px solid #667eea;">
+                                <div style="font-size: 2em; margin-bottom: 10px;">🎭</div>
+                                <h4 style="color: #667eea; margin-bottom: 15px; font-size: 1.1em;">Mood Insights</h4>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                    <span style="color: #666;">Most Used</span>
+                                    <span style="color: #667eea; font-weight: 600;" id="mainTopMood">-</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="color: #666;">Avg. Length</span>
+                                    <span style="color: #667eea; font-weight: 600;" id="mainAvgDuration">0s</span>
+                                </div>
+                            </div>
+
+                            <!-- Activity Analytics -->
+                            <div
+                                style="background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%); padding: 25px; border-radius: 15px; border-left: 4px solid #764ba2;">
+                                <div style="font-size: 2em; margin-bottom: 10px;">📈</div>
+                                <h4 style="color: #764ba2; margin-bottom: 15px; font-size: 1.1em;">Activity</h4>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                    <span style="color: #666;">This Week</span>
+                                    <span style="color: #764ba2; font-weight: 600;" id="mainWeeklyTracks">0</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="color: #666;">This Month</span>
+                                    <span style="color: #764ba2; font-weight: 600;" id="mainMonthlyTracks">0</span>
+                                </div>
+                            </div>
+
+                            <!-- Sentiment Analytics -->
+                            <div
+                                style="background: linear-gradient(135deg, #27ae6015 0%, #2ecc7115 100%); padding: 25px; border-radius: 15px; border-left: 4px solid #27ae60;">
+                                <div style="font-size: 2em; margin-bottom: 10px;">😊</div>
+                                <h4 style="color: #27ae60; margin-bottom: 15px; font-size: 1.1em;">Sentiment</h4>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                    <span style="color: #666;">Positive Tracks</span>
+                                    <span style="color: #27ae60; font-weight: 600;" id="mainPositiveTracks">0</span>
+                                </div>
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span style="color: #666;">Last Generated</span>
+                                    <span style="color: #27ae60; font-weight: 600; font-size: 0.9em;"
+                                        id="mainLastGenerated">Never</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Stats -->
+                        <div style="margin-top: 30px; background: #f9f9f9; padding: 25px; border-radius: 15px;">
+                            <h4 style="color: #667eea; margin-bottom: 20px; font-size: 1.2em;">Quick Stats</h4>
+                            <div
+                                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                                <div style="text-align: center;">
+                                    <div style="font-size: 2.5em; color: #667eea; font-weight: bold;"
+                                        id="mainTotalTracksLarge">0</div>
+                                    <div style="color: #666; margin-top: 5px;">Total Creations</div>
+                                </div>
+                                <div style="text-align: center;">
+                                    <div style="font-size: 2.5em; color: #764ba2; font-weight: bold;"
+                                        id="mainTotalMinutesLarge">0</div>
+                                    <div style="color: #666; margin-top: 5px;">Minutes Created</div>
+                                </div>
+                                <div style="text-align: center;">
+                                    <div style="font-size: 2.5em; color: #27ae60; font-weight: bold;"
+                                        id="mainPositivePercent">0%</div>
+                                    <div style="color: #666; margin-top: 5px;">Positive Rate</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sentiment Analysis Pie Chart -->
+                        <div
+                            style="margin-top: 30px; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                            <h4 style="color: #667eea; margin-bottom: 25px; font-size: 1.3em; text-align: center;">📊
+                                Sentiment Analysis</h4>
+                            <div class="pie-chart-container">
+                                <div class="pie-chart" id="sentimentPieChart"
+                                    style="--positive-deg: 0deg; --negative-deg: 0deg;"></div>
+                                <div class="pie-legend">
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background: #27ae60;"></div>
+                                        <span class="legend-label">Positive</span>
+                                        <span class="legend-value" id="positiveCount">0</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background: #e74c3c;"></div>
+                                        <span class="legend-label">Negative</span>
+                                        <span class="legend-value" id="negativeCount">0</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <div class="legend-color" style="background: #95a5a6;"></div>
+                                        <span class="legend-label">Neutral</span>
+                                        <span class="legend-value" id="neutralCount">0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Negative Rate Card -->
+                        <div
+                            style="margin-top: 30px; background: linear-gradient(135deg, #e7484815 0%, #f5576c15 100%); padding: 25px; border-radius: 15px; border-left: 4px solid #e74c3c;">
+                            <h4 style="color: #e74c3c; margin-bottom: 15px; font-size: 1.2em;">⚠️ Negative Rate Analysis
+                            </h4>
+                            <div
+                                style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px;">
+                                <div>
+                                    <div style="font-size: 0.9em; color: #666; margin-bottom: 5px;">Negative Tracks
+                                    </div>
+                                    <div style="font-size: 2em; color: #e74c3c; font-weight: bold;"
+                                        id="negativeTracksCount">0</div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 0.9em; color: #666; margin-bottom: 5px;">Negative Rate</div>
+                                    <div style="font-size: 2em; color: #e74c3c; font-weight: bold;" id="negativeRate">0%
+                                    </div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 0.9em; color: #666; margin-bottom: 5px;">Improvement</div>
+                                    <div style="font-size: 1.5em; color: #27ae60; font-weight: bold;">↑ Better</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History View -->
+        <div class="main-content-view" id="historyView">
+            <h2 style="color: white; margin-bottom: 30px; font-size: 2.5em;">Music History</h2>
+            <div id="mainHistoryList"></div>
+        </div>
+
+        <!-- Settings View -->
+        <div class="main-content-view" id="settingsView">
+            <h2 style="color: white; margin-bottom: 30px; font-size: 2.5em;">Settings</h2>
+            <div style="background: white; border-radius: 20px; padding: 40px; box-shadow: 0 20px 60px rgba(0,0,0,0.3);"
+                id="mainSettingsContent"></div>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('token');
+
+        if (token) {
+            showGenerator();
+            loadSidebarHistory();
+            initializeSettings();
+            updateHeader();
+        }
+
+        // Initialize settings when page loads
+        document.addEventListener('DOMContentLoaded', function () {
+            if (token) {
+                initializeSettings();
+                updateHeader();
+            }
+        });
+
+        function updateHeader() {
+            // Update username in header
+            const username = localStorage.getItem('username') || 'User';
+            document.getElementById('headerUsername').textContent = username;
+            document.getElementById('profileDropdownUsername').textContent = username;
+
+            // Update member since
+            const memberSince = localStorage.getItem('memberSince') || new Date().getFullYear();
+            document.getElementById('profileDropdownYear').textContent = memberSince;
+
+            // Fetch track count
+            fetch('/music/history/', {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Token ${token}`
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    const trackCount = data.length;
+                    const minutes = Math.round(trackCount * 0.5);
+
+                    document.getElementById('headerTrackCount').textContent = trackCount;
+                    document.getElementById('profileDropdownTracks').textContent = trackCount;
+                    document.getElementById('profileDropdownMinutes').textContent = minutes;
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        function toggleDropdown(dropdownId) {
+            const dropdown = document.getElementById(dropdownId);
+            const allDropdowns = document.querySelectorAll('.dropdown-box');
+
+            // Close all other dropdowns
+            allDropdowns.forEach(box => {
+                if (box.id !== dropdownId) {
+                    box.classList.remove('show');
+                }
+            });
+
+            // Toggle current dropdown
+            dropdown.classList.toggle('show');
+
+            // Prevent event from bubbling
+            event.stopPropagation();
+        }
+
+        function closeAllDropdowns() {
+            const allDropdowns = document.querySelectorAll('.dropdown-box');
+            allDropdowns.forEach(box => {
+                box.classList.remove('show');
+            });
+        }
+
+        // Close dropdowns when clicking outside
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('.dropdown-container')) {
+                closeAllDropdowns();
+            }
+        });
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const menuBtn = document.getElementById('menuBtn');
+
+            sidebar.classList.toggle('open');
+            menuBtn.classList.toggle('open');
+            document.body.classList.toggle('sidebar-open');
+
+            if (sidebar.classList.contains('open')) {
+                loadSidebarHistory();
+                updateProfileStats();
+            }
+        }
+
+        function showSidebarPanel(panelName) {
+            // Remove active class from all menu items
+            document.querySelectorAll('.sidebar-menu-item').forEach(item => {
+                item.classList.remove('active');
+            });
+
+            // Remove active class from all panels
+            document.querySelectorAll('.sidebar-panel').forEach(panel => {
+                panel.classList.remove('active');
+            });
+
+            // Remove active class from all main views
+            document.querySelectorAll('.main-content-view').forEach(view => {
+                view.classList.remove('active');
+            });
+
+            // Add active class to clicked menu item
+            event.target.closest('.sidebar-menu-item').classList.add('active');
+
+            // Show selected panel in sidebar
+            const panelMap = {
+                'dashboard': 'dashboardPanel',
+                'profile': 'profilePanel',
+                'history': 'historyPanel',
+                'settings': 'settingsPanel'
+            };
+
+            document.getElementById(panelMap[panelName]).classList.add('active');
+
+            // Show selected view in main area
+            const viewMap = {
+                'dashboard': 'dashboardView',
+                'profile': 'profileView',
+                'history': 'historyView',
+                'settings': 'settingsView'
+            };
+
+            document.getElementById(viewMap[panelName]).classList.add('active');
+
+            // Load data if needed
+            if (panelName === 'history') {
+                loadSidebarHistory();
+                loadMainHistory();
+            } else if (panelName === 'profile') {
+                updateProfileStats();
+                updateMainProfile();
+            } else if (panelName === 'settings') {
+                initializeSettings();
+                loadMainSettings();
+            }
+
+        }
+
+        function loadMainHistory() {
+            const mainHistoryList = document.getElementById('mainHistoryList');
+
+            fetch('/music/history/', {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Token ${token}`
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        mainHistoryList.innerHTML = '';
+                        data.forEach(track => {
+                            let audioUrl = track.generated_music;
+                            if (audioUrl.startsWith('/media/')) {
+                                audioUrl = audioUrl.substring(7);
+                            }
+                            const date = new Date(track.created_at).toLocaleString();
+                            const moodClass = track.mood ? `mood-${track.mood.toLowerCase()}` : '';
+
+                            // Get animated sticker class based on mood
+                            const stickerClass = track.mood ? `sticker-${track.mood.toLowerCase()}` : 'sticker-default';
+
+                            mainHistoryList.innerHTML += `
+                            <div class="history-item ${moodClass}">
+                                <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px;">
+                                    <div class="mood-sticker ${stickerClass}"></div>
+                                    <h4 style="flex: 1;">${track.title}</h4>
+                                </div>
+                                <div class="info-item"><strong>Prompt:</strong> ${track.prompt}</div>
+                                <div class="info-item"><strong>Mood:</strong> ${track.mood} | <strong>Sentiment:</strong> ${track.sentiment}</div>
+                                <div class="info-item"><strong>Created:</strong> ${date}</div>
+                                <audio controls preload="metadata">
+                                    <source src="/media/${audioUrl}" type="audio/wav">
+                                </audio>
+                            </div>
+                        `;
+                        });
+                    } else {
+                        mainHistoryList.innerHTML = '<div style="text-align: center; color: white; padding: 40px;">No music generated yet</div>';
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        function updateMainProfile() {
+            const username = localStorage.getItem('username') || 'User';
+            document.getElementById('mainProfileUsername').textContent = username;
+
+            // Set member since date
+            const memberSince = localStorage.getItem('memberSince') || new Date().getFullYear();
+            document.getElementById('mainMemberSince').textContent = memberSince;
+
+            fetch('/music/history/', {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Token ${token}`
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        // Basic stats
+                        document.getElementById('mainTotalTracks').textContent = data.length;
+                        document.getElementById('mainTotalTracksLarge').textContent = data.length;
+                        const totalMinutes = Math.round(data.length * 0.5);
+                        document.getElementById('mainTotalDuration').textContent = totalMinutes;
+                        document.getElementById('mainTotalMinutesLarge').textContent = totalMinutes;
+
+                        // Calculate mood frequency
+                        const moodCount = {};
+                        let totalDuration = 0;
+                        let positiveCount = 0;
+
+                        data.forEach(track => {
+                            // Count moods
+                            moodCount[track.mood] = (moodCount[track.mood] || 0) + 1;
+
+                            // Sum duration (estimate 10s per track if not available)
+                            totalDuration += track.duration || 10;
+
+                            // Count positive sentiment
+                            if (track.sentiment && (track.sentiment.toLowerCase() === 'positive' || track.sentiment.toLowerCase() === 'pos')) {
+                                positiveCount++;
+                            }
+                        });
+
+                        // Most used mood
+                        const topMood = Object.keys(moodCount).reduce((a, b) => moodCount[a] > moodCount[b] ? a : b, '-');
+                        document.getElementById('mainTopMood').textContent = topMood.charAt(0).toUpperCase() + topMood.slice(1);
+
+                        // Average duration
+                        const avgDuration = Math.round(totalDuration / data.length);
+                        document.getElementById('mainAvgDuration').textContent = avgDuration + 's';
+
+                        // Positive tracks
+                        document.getElementById('mainPositiveTracks').textContent = positiveCount;
+                        const positivePercent = Math.round((positiveCount / data.length) * 100);
+                        document.getElementById('mainPositivePercent').textContent = positivePercent + '%';
+
+                        // Weekly and monthly tracks
+                        const now = new Date();
+                        const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                        const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+                        const weeklyTracks = data.filter(track => new Date(track.created_at) > weekAgo).length;
+                        const monthlyTracks = data.filter(track => new Date(track.created_at) > monthAgo).length;
+
+                        document.getElementById('mainWeeklyTracks').textContent = weeklyTracks;
+                        document.getElementById('mainMonthlyTracks').textContent = monthlyTracks;
+
+                        // Last generated
+                        const lastTrack = data[0]; // Assuming sorted by date
+                        const lastDate = new Date(lastTrack.created_at);
+                        const timeDiff = now - lastDate;
+                        const daysAgo = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+                        const hoursAgo = Math.floor(timeDiff / (1000 * 60 * 60));
+
+                        let lastGenText;
+                        if (daysAgo > 0) {
+                            lastGenText = daysAgo === 1 ? '1 day ago' : `${daysAgo} days ago`;
+                        } else if (hoursAgo > 0) {
+                            lastGenText = hoursAgo === 1 ? '1 hour ago' : `${hoursAgo} hours ago`;
+                        } else {
+                            lastGenText = 'Just now';
+                        }
+                        document.getElementById('mainLastGenerated').textContent = lastGenText;
+
+                        // Save member since if not set
+                        if (!localStorage.getItem('memberSince')) {
+                            const firstTrackDate = new Date(data[data.length - 1].created_at);
+                            localStorage.setItem('memberSince', firstTrackDate.getFullYear());
+                            document.getElementById('mainMemberSince').textContent = firstTrackDate.getFullYear();
+                        }
+
+                        // Sentiment Analysis for Pie Chart
+                        let negativeCount = 0;
+                        let neutralCount = 0;
+
+                        data.forEach(track => {
+                            const sentiment = track.sentiment ? track.sentiment.toLowerCase() : '';
+                            if (sentiment === 'negative' || sentiment === 'neg') {
+                                negativeCount++;
+                            } else if (sentiment === 'neutral' || sentiment === 'neu') {
+                                neutralCount++;
+                            }
+                        });
+
+                        // Update pie chart - calculate cumulative degrees
+                        const positiveDeg = (positiveCount / data.length) * 360;
+                        const negativeDeg = (negativeCount / data.length) * 360;
+                        const pieChart = document.getElementById('sentimentPieChart');
+
+                        // Set the end position of positive (which is also start of negative)
+                        pieChart.style.setProperty('--positive-deg', positiveDeg + 'deg');
+                        // Set the width of negative segment
+                        pieChart.style.setProperty('--negative-deg', negativeDeg + 'deg');
+
+                        // Update legend
+                        document.getElementById('positiveCount').textContent = positiveCount;
+                        document.getElementById('negativeCount').textContent = negativeCount;
+                        document.getElementById('neutralCount').textContent = neutralCount;
+
+                        // Update negative rate card
+                        const negativePercent = Math.round((negativeCount / data.length) * 100);
+                        document.getElementById('negativeTracksCount').textContent = negativeCount;
+                        document.getElementById('negativeRate').textContent = negativePercent + '%';
+                    } else {
+                        // No tracks yet - set defaults
+                        document.getElementById('mainTopMood').textContent = '-';
+                        document.getElementById('mainAvgDuration').textContent = '0s';
+                        document.getElementById('mainWeeklyTracks').textContent = '0';
+                        document.getElementById('mainMonthlyTracks').textContent = '0';
+                        document.getElementById('mainPositiveTracks').textContent = '0';
+                        document.getElementById('mainLastGenerated').textContent = 'Never';
+                        document.getElementById('mainTotalTracksLarge').textContent = '0';
+                        document.getElementById('mainTotalMinutesLarge').textContent = '0';
+                        document.getElementById('mainPositivePercent').textContent = '0%';
+
+                        // Set pie chart defaults
+                        document.getElementById('positiveCount').textContent = '0';
+                        document.getElementById('negativeCount').textContent = '0';
+                        document.getElementById('neutralCount').textContent = '0';
+                        document.getElementById('negativeTracksCount').textContent = '0';
+                        document.getElementById('negativeRate').textContent = '0%';
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        function loadMainSettings() {
+            // Copy settings from sidebar to main area
+            const settingsHTML = document.getElementById('settingsPanel').innerHTML;
+            document.getElementById('mainSettingsContent').innerHTML = settingsHTML;
+            initializeSettings();
+        }
+
+        function updateProfileStats() {
+            // Get username from localStorage or set default
+            const username = localStorage.getItem('username') || 'User';
+            document.getElementById('profileUsername').textContent = username;
+
+            // Set member since date
+            const memberSince = localStorage.getItem('memberSince') || new Date().getFullYear();
+            document.getElementById('memberSince').textContent = memberSince;
+
+            // Fetch history to calculate stats
+            fetch('/music/history/', {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Token ${token}`
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        // Basic stats
+                        document.getElementById('totalTracks').textContent = data.length;
+                        const totalMinutes = Math.round(data.length * 0.5);
+                        document.getElementById('totalDuration').textContent = totalMinutes;
+
+                        // Calculate mood frequency
+                        const moodCount = {};
+                        let totalDuration = 0;
+                        let positiveCount = 0;
+
+                        data.forEach(track => {
+                            // Count moods
+                            moodCount[track.mood] = (moodCount[track.mood] || 0) + 1;
+
+                            // Sum duration (estimate 10s per track if not available)
+                            totalDuration += track.duration || 10;
+
+                            // Count positive sentiment
+                            if (track.sentiment && (track.sentiment.toLowerCase() === 'positive' || track.sentiment.toLowerCase() === 'pos')) {
+                                positiveCount++;
+                            }
+                        });
+
+                        // Most used mood
+                        const topMood = Object.keys(moodCount).reduce((a, b) => moodCount[a] > moodCount[b] ? a : b, '-');
+                        document.getElementById('topMood').textContent = topMood.charAt(0).toUpperCase() + topMood.slice(1);
+
+                        // Average duration
+                        const avgDuration = Math.round(totalDuration / data.length);
+                        document.getElementById('avgDuration').textContent = avgDuration + 's';
+
+                        // Positive tracks
+                        document.getElementById('positiveTracks').textContent = positiveCount;
+
+                        // Weekly and monthly tracks
+                        const now = new Date();
+                        const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                        const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+                        const weeklyTracks = data.filter(track => new Date(track.created_at) > weekAgo).length;
+                        const monthlyTracks = data.filter(track => new Date(track.created_at) > monthAgo).length;
+
+                        document.getElementById('weeklyTracks').textContent = weeklyTracks;
+                        document.getElementById('monthlyTracks').textContent = monthlyTracks;
+
+                        // Last generated
+                        const lastTrack = data[0]; // Assuming sorted by date
+                        const lastDate = new Date(lastTrack.created_at);
+                        const timeDiff = now - lastDate;
+                        const daysAgo = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+                        const hoursAgo = Math.floor(timeDiff / (1000 * 60 * 60));
+
+                        let lastGenText;
+                        if (daysAgo > 0) {
+                            lastGenText = daysAgo === 1 ? '1 day ago' : `${daysAgo} days ago`;
+                        } else if (hoursAgo > 0) {
+                            lastGenText = hoursAgo === 1 ? '1 hour ago' : `${hoursAgo} hours ago`;
+                        } else {
+                            lastGenText = 'Just now';
+                        }
+                        document.getElementById('lastGenerated').textContent = lastGenText;
+
+                        // Save member since if not set
+                        if (!localStorage.getItem('memberSince')) {
+                            const firstTrackDate = new Date(data[data.length - 1].created_at);
+                            localStorage.setItem('memberSince', firstTrackDate.getFullYear());
+                            document.getElementById('memberSince').textContent = firstTrackDate.getFullYear();
+                        }
+                    } else {
+                        // No tracks yet - set defaults
+                        document.getElementById('topMood').textContent = '-';
+                        document.getElementById('avgDuration').textContent = '0s';
+                        document.getElementById('weeklyTracks').textContent = '0';
+                        document.getElementById('monthlyTracks').textContent = '0';
+                        document.getElementById('positiveTracks').textContent = '0';
+                        document.getElementById('lastGenerated').textContent = 'Never';
+                    }
+                })
+                .catch(error => console.error('Error loading stats:', error));
+        }
+
+        // Initialize settings
+        function initializeSettings() {
+            // Load saved settings from localStorage
+            const savedDuration = localStorage.getItem('defaultDuration') || '10';
+            const isDarkMode = localStorage.getItem('darkMode') === 'true';
+
+            // Set duration slider
+            const durationSlider = document.getElementById('durationSlider');
+            const durationValue = document.getElementById('durationValue');
+            if (durationSlider) {
+                durationSlider.value = savedDuration;
+                if (durationValue) durationValue.textContent = savedDuration;
+                document.getElementById('duration').value = savedDuration;
+
+                durationSlider.addEventListener('input', function () {
+                    if (durationValue) durationValue.textContent = this.value;
+                    localStorage.setItem('defaultDuration', this.value);
+                    document.getElementById('duration').value = this.value;
+                });
+            }
+
+            // Set active theme button
+            document.querySelectorAll('.theme-option').forEach(btn => {
+                btn.classList.remove('active');
+                if ((btn.dataset.theme === 'dark' && isDarkMode) || (btn.dataset.theme === 'light' && !isDarkMode)) {
+                    btn.classList.add('active');
+                }
+            });
+
+            // Apply current theme
+            applyTheme(isDarkMode);
+        }
+
+        function switchTheme(theme) {
+            const isDark = theme === 'dark';
+            localStorage.setItem('darkMode', isDark);
+
+            document.querySelectorAll('.theme-option').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.theme === theme) {
+                    btn.classList.add('active');
+                }
+            });
+
+            applyTheme(isDark);
+        }
+
+        function applyTheme(isDark) {
+            const lightColors = { primary: '#667eea', secondary: '#764ba2', bg: '#ffffff', text: '#333' };
+            const darkColors = { primary: '#3d4f5c', secondary: '#2c3e50', bg: '#1a1a1a', text: '#ffffff' };
+
+            const colors = isDark ? darkColors : lightColors;
+
+            // Update body background
+            document.body.style.background = `linear-gradient(135deg, ${colors.primary} 0%, ${colors.secondary} 100%)`;
+
+            // Update header background
+            const header = document.querySelector('.generator-title');
+            if (header) {
+                header.style.background = `linear-gradient(135deg, ${colors.primary} 0%, ${colors.secondary} 100%)`;
+            }
+
+            // Keep sidebar header white - don't change it
+
+            // Update buttons
+            const generateBtn = document.getElementById('generateBtn');
+            if (generateBtn) {
+                generateBtn.style.background = `linear-gradient(135deg, ${colors.primary} 0%, ${colors.secondary} 100%)`;
+            }
+        }
+
+        function showGenerator() {
+            document.getElementById('authSection').classList.remove('active');
+            document.getElementById('generatorSection').classList.add('active');
+            document.getElementById('menuBtn').classList.add('show');
+            document.body.classList.remove('auth-active');
+        }
+
+        function toggleAuth() {
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            loginForm.style.display = loginForm.style.display === 'none' ? 'block' : 'none';
+            registerForm.style.display = registerForm.style.display === 'none' ? 'block' : 'none';
+            document.getElementById('authMessage').innerHTML = '';
+        }
+
+        async function register() {
+            const username = document.getElementById('regUsername').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+
+            try {
+                const response = await fetch('/user/register/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('username', username);
+                    token = data.token;
+                    showMessage('Registration successful!', 'success');
+                    setTimeout(showGenerator, 1000);
+                } else {
+                    showMessage(JSON.stringify(data), 'error');
+                }
+            } catch (error) {
+                showMessage('Registration failed: ' + error.message, 'error');
+            }
+        }
+
+        async function login() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const response = await fetch('/user/login/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('username', username);
+                    token = data.token;
+                    showMessage('Login successful!', 'success');
+                    setTimeout(showGenerator, 1000);
+                } else {
+                    showMessage(data.error || 'Login failed', 'error');
+                }
+            } catch (error) {
+                showMessage('Login failed: ' + error.message, 'error');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            token = null;
+
+            // Add auth-active class first to hide sidebar immediately
+            document.body.classList.add('auth-active');
+            document.body.classList.remove('sidebar-open');
+
+            // Then update sections
+            document.getElementById('authSection').classList.add('active');
+            document.getElementById('generatorSection').classList.remove('active');
+            document.getElementById('menuBtn').classList.remove('show');
+            document.getElementById('sidebar').classList.remove('open');
+
+            const overlay = document.getElementById('overlay');
+            if (overlay) overlay.classList.remove('show');
+
+            document.getElementById('result').innerHTML = '';
+        }
+
+        function showMessage(message, type) {
+            const messageDiv = document.getElementById('authMessage');
+            messageDiv.innerHTML = `<p class="${type}">${message}</p>`;
+        }
+
+        function generateRandomPrompt() {
+            const moods = ['happy', 'energetic', 'calm', 'relaxing', 'uplifting', 'dark', 'intense', 'sad'];
+            const genres = ['electronic', 'ambient', 'rock', 'jazz', 'classical', 'pop', 'hip-hop', 'lo-fi', 'synthwave', 'orchestral'];
+            const instruments = ['piano', 'guitar', 'drums', 'synthesizer', 'violin', 'saxophone', 'bass', 'flute', 'strings'];
+            const tempos = ['slow', 'moderate', 'fast', 'upbeat', 'mellow'];
+            const styles = ['melodic', 'rhythmic', 'atmospheric', 'minimalist', 'epic', 'dreamy', 'groovy', 'cinematic'];
+
+            const mood = moods[Math.floor(Math.random() * moods.length)];
+            const genre = genres[Math.floor(Math.random() * genres.length)];
+            const instrument = instruments[Math.floor(Math.random() * instruments.length)];
+            const tempo = tempos[Math.floor(Math.random() * tempos.length)];
+            const style = styles[Math.floor(Math.random() * styles.length)];
+
+            const templates = [
+                `A ${mood} ${genre} track with ${instrument} and ${tempo} beats`,
+                `${style.charAt(0).toUpperCase() + style.slice(1)} ${genre} music featuring ${instrument}, ${mood} and ${tempo}`,
+                `${tempo.charAt(0).toUpperCase() + tempo.slice(1)} ${mood} ${genre} with ${style} ${instrument} melodies`,
+                `${mood.charAt(0).toUpperCase() + mood.slice(1)} ${genre} composition with ${instrument}, ${tempo} and ${style}`,
+                `A ${style} ${genre} piece with ${mood} vibes, ${instrument} and ${tempo} rhythm`
+            ];
+
+            const randomPrompt = templates[Math.floor(Math.random() * templates.length)];
+
+            // Add rolling animation
+            const diceButton = event.target;
+            diceButton.classList.add('rolling');
+            setTimeout(() => diceButton.classList.remove('rolling'), 500);
+
+            // Set the prompt
+            document.getElementById('prompt').value = randomPrompt;
+        }
+
+        async function generateMusic() {
+            const prompt = document.getElementById('prompt').value;
+            const duration = document.getElementById('duration').value;
+
+            if (!prompt) {
+                alert('Please enter a prompt');
+                return;
+            }
+
+            const btn = document.getElementById('generateBtn');
+            const emptyState = document.getElementById('emptyState');
+            const loadingAnimation = document.getElementById('loadingAnimation');
+            const resultDiv = document.getElementById('result');
+
+            btn.disabled = true;
+            emptyState.style.display = 'none';
+            loadingAnimation.classList.add('show');
+            resultDiv.classList.remove('show');
+
+            try {
+                const response = await fetch('/music/generate/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Token ${token}`
+                    },
+                    body: JSON.stringify({ prompt, duration })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    let audioUrl = data.data.generated_music;
+                    // Remove /media/ prefix if it exists
+                    if (audioUrl.startsWith('/media/')) {
+                        audioUrl = audioUrl.substring(7);
+                    }
+                    console.log('Audio URL:', audioUrl);
+                    console.log('Full path:', `/media/${audioUrl}`);
+
+                    resultDiv.innerHTML = `
+                        <h3>✨ Music Generated!</h3>
+                        <div class="info-item"><strong>Title:</strong> ${data.data.title}</div>
+                        <div class="info-item"><strong>Mood:</strong> ${data.mood}</div>
+                        <div class="info-item"><strong>Sentiment:</strong> ${data.sentiment} (${data.sentiment_score})</div>
+                        <div class="info-item"><strong>Duration:</strong> ${data.duration.toFixed(2)}s</div>
+                        <audio controls preload="auto">
+                            <source src="/media/${audioUrl}" type="audio/wav">
+                            Your browser does not support audio playback.
+                        </audio>
+                        <p style="font-size: 12px; color: #999; margin-top: 10px;">
+                            <a href="/media/${audioUrl}" target="_blank">Download Audio File</a>
+                        </p>
+                    `;
+                    resultDiv.classList.add('show');
+                    // Reload sidebar history after successful generation
+                    loadSidebarHistory();
+                } else {
+                    loadingAnimation.classList.remove('show');
+                    alert('Error: ' + (data.error || 'Generation failed'));
+                    emptyState.style.display = 'block';
+                }
+            } catch (error) {
+                loadingAnimation.classList.remove('show');
+                alert('Error: ' + error.message);
+                emptyState.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                loadingAnimation.classList.remove('show');
+            }
+        }
+
+        async function loadSidebarHistory() {
+            const sidebarHistory = document.getElementById('sidebarHistory');
+
+            try {
+                const response = await fetch('/music/history/', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Token ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.length > 0) {
+                    sidebarHistory.innerHTML = '';
+
+                    data.forEach(track => {
+                        let audioUrl = track.generated_music;
+                        if (audioUrl.startsWith('/media/')) {
+                            audioUrl = audioUrl.substring(7);
+                        }
+
+                        const date = new Date(track.created_at).toLocaleDateString();
+
+                        sidebarHistory.innerHTML += `
+                            <div class="sidebar-history-item">
+                                <h4>${track.title}</h4>
+                                <p><strong>Mood:</strong> ${track.mood}</p>
+                                <p><strong>Date:</strong> ${date}</p>
+                                <audio controls preload="metadata">
+                                    <source src="/media/${audioUrl}" type="audio/wav">
+                                </audio>
+                            </div>
+                        `;
+                    });
+                } else {
+                    sidebarHistory.innerHTML = '<p style="text-align: center; color: #999;">No tracks yet</p>';
+                }
+            } catch (error) {
+                sidebarHistory.innerHTML = '<p style="text-align: center; color: #999;">Failed to load</p>';
+            }
+        }
+    </script>
+</body>
+
+</html>
