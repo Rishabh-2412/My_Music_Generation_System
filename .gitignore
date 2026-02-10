@@ -48,3 +48,4 @@ __pycache__/
 *.dll
 *.lib
 **/site-packages/
+music_api/**/*.wav
