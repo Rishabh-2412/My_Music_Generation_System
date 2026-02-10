@@ -4,3 +4,4 @@
 *.pth filter=lfs diff=lfs merge=lfs -text
 *.h5 filter=lfs diff=lfs merge=lfs -text
 *.bin filter=lfs diff=lfs merge=lfs -text
+music_api/media/music/*.wav filter=lfs diff=lfs merge=lfs -text
